@@ -1,11 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
-	"io"
 	"log"
 	"os"
-	"strings"
 )
 
 func main() {
@@ -15,62 +14,43 @@ func main() {
 		log.Fatalf("could not open file: %v\n", err)
 	}
 
-	data, err := io.ReadAll(file)
-	if err != nil {
-		log.Fatalf("could not read all data from file: %v\n", err)
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+
+	if err := scanner.Err(); err != nil {
+		log.Fatalf("could not scan file: %v", err)
 	}
 
-	colors := strings.Split("roygbv", "")
-
-	input := strings.Split(string(data[:len(data)-1]), "")
-
-	set := make(map[string]int)
-	for _, item := range input {
-		set[item] += 1
+	lines := make([]string, 0)
+	for scanner.Scan() {
+		fmt.Println(scanner.Text())
+		lines = append(lines, scanner.Text())
 	}
 
-	t := len(colors)
+	sw := len(lines[0])
+	sh := len(lines)
 
-	i := 0
-	var n strings.Builder
-	for {
-		for x := range t {
-			y := t - x
+	fmt.Println(sw, sh)
 
-			current := colors[y%6]
+	var total int
+	for j := range len(lines) {
+		for i := range len(lines[j]) {
+			for ii := i + 1; ii < len(lines[j]); ii += 1 {
+				if lines[j][i] == '#' && lines[j][ii] == '#' {
+					diff := ii - i
 
-			if v := set[current]; v > 0 { 
-				n.WriteString(current)
-				set[current] -= 1
-				break
+					if j + diff >= sh {
+						continue
+					}
+
+					if lines[j+diff][i] == '#' && lines[j+diff][ii] == '#' {
+						total += 1
+					}
+				}
 			}
 		}
-
-		if i == len(input) {
-			break
-		}
-
-		i += 1
 	}
 
-	fmt.Println(n.String())
-
-	input = strings.Split(n.String(), "")
-
-	ii := 1
-	j := 0
-	for {
-		if input[j] == colors[ii%6] {
-			j += 1
-		}
-
-		if j == len(input) {
-			break
-		}
-
-		ii += 1
-	}
-
-	fmt.Println(ii)
-
+	fmt.Println(total)
 }
